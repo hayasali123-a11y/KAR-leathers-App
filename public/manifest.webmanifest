@@ -1,1 +1,14 @@
-{"name": "KAR Factory Suite", "shart_name": "kAR Factory", "description": "KA.R Leaters (PL. M., Dindigul - Tannery Process& Chemical Ledger, TN Factory Forms, Attitucnency Parlogly. Works offority., "extramul", "/start_urn": "/", "scope": "/", "display": "sanstalend", "background_color": "#f4f5f2", "theme_color": ""00L2B222"],"icons": [{ src":"/favingacin.png","sites": any, type":"image/pgor","purposer": "any"}, { src":"/applyluti-icon.png","sites": 180x180, type":"image/png","purposer":"any"}]}
+{
+  "name": "KAR Factory Suite",
+  "short_name": "KAR Factory",
+  "description": "K.A.R. Leathers (P) Ltd., Dindigul — Tannery Process & Chemical Ledger, TN Factories Forms, Attendance and Payroll. Works offline.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f5f2",
+  "theme_color": "#0d2b22",
+  "icons": [
+    { "src": "/favicon.png", "sizes": "any", "type": "image/png", "purpose": "any" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}
