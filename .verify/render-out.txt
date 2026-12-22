@@ -1,1 +1,1 @@
---- .verify/render-out.txt
+================ Scenario 1 — two counted closes, clean splits ================
