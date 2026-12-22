@@ -1,0 +1,82 @@
+# Build the Android APK.
+#
+# The web app is built first (static output in dist/), Capacitor wraps it, and
+# Gradle produces the APK. The artifact is uploaded so it can be downloaded and
+# installed on the shop's phones.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Bun is installed by its own action, not cached by setup-node (which
+      # only knows npm/yarn/pnpm caches and fails the job on `cache: bun`).
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY are repository
+      # variables. The publishable key is safe to embed; the service key is not
+      # shipped to the app.
+      - name: Check the app configuration
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Set the VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY repository variables (Settings > Secrets and variables > Actions > Variables) before building the APK."
+            exit 1
+          fi
+
+      - name: Build the web app
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: bun run build
+
+      # The TanStack Start build emits .output/public plus .output/server;
+      # Capacitor needs a plain web root with an index.html, so the staging
+      # script stages the client output as dist/web and renders the shell
+      # from the built app itself. The plain (non-VITE) names feed the SSR
+      # fallback in src/integrations/supabase/client.ts while it renders.
+      - name: Stage the web build for Capacitor
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: sh ./scripts/stage-capacitor-web.sh
+
+      - name: Sync the Android project
+        run: bunx cap sync android
+
+      - name: Build the APK
+        run: cd android && ./gradlew assembleDebug
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cds-chisty-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

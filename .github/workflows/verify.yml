@@ -1,0 +1,49 @@
+# Verify the ledger changes before they land.
+#
+# Typecheck plus the logic and render suites in .verify — the day-close split
+# chain, the token/POS double-entry rule, the bank sections and the ledger
+# render / delete harnesses. These are the checks that caught the bugs this
+# work fixed, so they run on every pull request.
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun tsc -b --noEmit
+
+      - name: Day-close split chain
+        run: bun .verify/check-split-balances.ts
+
+      - name: Token / POS double entry
+        run: bun .verify/token-pos-double-entry-check.ts
+
+      - name: Bank closing sections
+        run: bun .verify/bank-section-check.ts
+
+      - name: Ledger render check
+        run: bun .verify/ledger-render-check.tsx
+
+      - name: Ledger delete check
+        run: bun .verify/ledger-delete-check.tsx
+
+      - name: Purchase payment date
+        run: bun .verify/purchase-paid-date-check.tsx
+
+      - name: Purchase day book
+        run: bun .verify/purchase-day-book-check.ts
