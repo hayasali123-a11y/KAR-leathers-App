@@ -3,7 +3,6 @@ package com.getcapacitor.myapp;
 import static org.junit.Assert.assertEquals;
 
 import android.content.Context;
-import android.util.Log;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
