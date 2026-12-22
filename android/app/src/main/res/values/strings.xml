@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CDS CHISTY</string>
+    <string name="title_activity_main">CDS CHISTY</string>
+    <string name="package_name">app.cdschisty.counter</string>
+    <string name="custom_url_scheme">app.cdschisty.counter</string>
+</resources>
