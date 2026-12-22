@@ -1,3 +1,21 @@
-/** Customer picker helpers shared by the Token tab and POS. */
+// Customers and their contact details.
+export interface Customer {
+  id: string;
+  name: string;
+  phone: string;
+  address: string;
+  opening_balance: number;
+  active: boolean;
+}
 
-export type Cust = { id: string; name: string; phone: string | null; place: string | null; town: string | null };
+export function searchCustomers(customers: Customer[], query: string): Customer[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return customers;
+  return customers.filter((customer) =>
+    customer.name.toLowerCase().includes(needle) || customer.phone.toLowerCase().includes(needle),
+  );
+}
+
+export function openingBalance(customer: Customer): number {
+  return Math.max(0, Number(customer.opening_balance || 0));
+}
