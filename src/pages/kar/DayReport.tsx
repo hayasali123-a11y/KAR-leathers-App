@@ -7,12 +7,12 @@ import { Label } from "@/components/ui/label";
 
 export function DayReport(): React.JSX.Element {
   const [date, setDate] = React.useState(new Date().toISOString().slice(0, 10));
-  const [rows] = React.useState<Array<{ label: string; value: string }>>([
+  const rows = [
     { label: "Batches", value: "0" },
     { label: "Chemicals used", value: "0" },
     { label: "Stock issues", value: "0" },
     { label: "Attendance hours", value: "0" },
-  ]);
+  ];
 
   return (
     <div className="space-y-6">

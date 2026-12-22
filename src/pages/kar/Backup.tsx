@@ -1,4 +1,4 @@
-// Backup: export and import the local data as a JSON file.
+// Backup: export the local data as a JSON file.
 import React from "react";
 
 import { Button } from "@/components/ui/button";

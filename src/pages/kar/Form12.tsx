@@ -13,7 +13,6 @@ const EMPLOYERS = [
 
 export function Form12(): React.JSX.Element {
   const [year, setYear] = React.useState(Number(new Date().getFullYear()));
-
   const total = EMPLOYERS.reduce((sum, employer) => sum + employer.headcount, 0);
 
   return (

@@ -1,20 +1,19 @@
-// AppPages: the router shell for the factory suite and a small layout with a
-// sidebar, active link and mobile toggle.
+// AppPages: the router shell for the factory suite with a sidebar, active
+// link and a mobile page picker.
 import React from "react";
-
 import { Link, useRouterState } from "@tanstack/react-router";
 
 import { NAV_ITEMS, visibleNav } from "@/lib/kar/nav";
 
-const ICON_MAP: Record<string, string> = {
-  "layout-dashboard": "▦",
-  factory: "⚙",
-  "flask-conical": “⚗”,
-  receipt: “₹”,
-  "file-text": “▤”,
-  clock: “◷”,
-  banknote: “₹”,
-  settings: “⚙”,
+const ICONS: Record<string, string> = {
+  "layout-dashboard": "\u25a6",
+  factory: "\u2699",
+  "flask-conical": "\u2697",
+  receipt: "\u20b9",
+  "file-text": "\u25a4",
+  clock: "\u25f7",
+  banknote: "\u20b9",
+  settings: "\u2699",
 };
 
 export function AppPages(): React.JSX.Element {
@@ -30,10 +29,10 @@ export function AppPages(): React.JSX.Element {
           {items.map((item) => (
             <Link
               key={item.id}
-              to={item.id === "dashboard" ? "/app/kar/dashboard" : "/app/kar/${item.id}"}
+              to={item.id === "dashboard" ? "/app/kar/dashboard" : "/app/kar/" + item.id}
               className={"flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent" + (pathname.includes(item.id) ? " bg-accent" : "")}
             >
-              <span aria-hidden="true">{ICON_MAP[item.icon] ?? “•”}</span>
+              <span aria-hidden="true">{ICONS[item.icon] ?? "\u2022"}</span>
               {item.label}
             </Link>
           ))}
@@ -56,7 +55,7 @@ export function AppPages(): React.JSX.Element {
             ))}
           </select>
         </div>
-        <div className="pt-4">{/* page content is routed by the app shell */}</div>
+        <div className="pt-4" />
       </main>
     </div>
   );
