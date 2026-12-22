@@ -35,13 +35,9 @@ export function splitAcross(total: number, parts: number[]): number[] {
   return amounts;
 }
 
-/** FIFO stock available for an item, ignoring future-dated movements. */
-export function fifoAvailable(
-  movements: { quantity: number; date: string }[],
-  itemId: string,
-  onOrBefore: string,
-): number {
+/** Stock available for an item up to a date. */
+export function stockAvailable(movements: { quantity: number; date: string }[], onOrBefore: string): number {
   return movements
-    .filter((movement) => movement.date <= onOrBefore && itemId)
+    .filter((movement) => movement.date <= onOrBefore)
     .reduce((total, movement) => total + Number(movement.quantity || 0), 0);
 }

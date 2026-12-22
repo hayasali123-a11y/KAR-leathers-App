@@ -1,5 +1,5 @@
 // Supabase client factory for the factory suite.
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Returns a client that uses the browser session for auth and the

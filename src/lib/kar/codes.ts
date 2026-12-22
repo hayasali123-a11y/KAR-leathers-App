@@ -1,4 +1,4 @@
-// Reference codes for the factory suite: tax rates, currency, unit measures.
+// Reference codes for the factory suite: currency, GST rates, units and stages.
 
 export const CURRENCY = "INR";
 export const CURRENCY_SYMBOL = "₹";
