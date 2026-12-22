@@ -1,1 +1,2 @@
-"right": 2x
+[install]
+registry = "https://registry.npmjs.org"
