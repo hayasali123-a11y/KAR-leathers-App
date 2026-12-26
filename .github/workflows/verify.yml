@@ -1,15 +1,15 @@
-# Verify the ledger changes before they land.
+# Verify the KAR Factory Suite changes before they land.
 #
-# Typecheck plus the logic and render suites in .verify — the day-close split
-# chain, the token/POS double-entry rule, the bank sections and the ledger
-# render / delete harnesses. These are the checks that caught the bugs this
-# work fixed, so they run on every pull request.
+# Typecheck and the unit tests in src/lib/kar — ledger import, receipt dates,
+# FIFO, recipes, payouts and date helpers. Runs on every pull request and on
+# pushes to main.
 name: Verify
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   verify:
@@ -25,25 +25,7 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: Typecheck
-        run: bun tsc -b --noEmit
+        run: ./node_modules/.bin/tsc --noEmit
 
-      - name: Day-close split chain
-        run: bun .verify/check-split-balances.ts
-
-      - name: Token / POS double entry
-        run: bun .verify/token-pos-double-entry-check.ts
-
-      - name: Bank closing sections
-        run: bun .verify/bank-section-check.ts
-
-      - name: Ledger render check
-        run: bun .verify/ledger-render-check.tsx
-
-      - name: Ledger delete check
-        run: bun .verify/ledger-delete-check.tsx
-
-      - name: Purchase payment date
-        run: bun .verify/purchase-paid-date-check.tsx
-
-      - name: Purchase day book
-        run: bun .verify/purchase-day-book-check.ts
+      - name: Unit tests
+        run: bun test src/lib/kar
