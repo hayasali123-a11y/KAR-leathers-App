@@ -1,33 +1,84 @@
-// UpiQrPay: show a UPI QR code and let the user confirm a payment.
-import React from "react";
-
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { money } from "@/lib/format";
+import { toast } from "sonner";
+import { upiPayload, getReceiptSettings } from "@/lib/print/receipt-settings";
+import { Loader2, QrCode } from "lucide-react";
 
-interface UpiQrPayProps {
+type Props = {
   amount: number;
-  onPaid?: (reference: string) => void;
-}
+  disabled?: boolean;
+  /** called once the counter confirms the customer's UPI payment landed */
+  onPaid: (method?: string) => void;
+};
 
-export function UpiQrPay({ amount, onPaid }: UpiQrPayProps): React.JSX.Element {
-  const [reference, setReference] = React.useState("");
+export function UpiQrPay({ amount, disabled, onPaid }: Props) {
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [qrUrl, setQrUrl] = useState("");
+
+  const show = useCallback(async () => {
+    if (amount <= 0) return toast.error("Nothing to charge");
+    const payload = upiPayload(amount, "CDS CHISTY bill");
+    if (!payload) return toast.error("Add your UPI ID in Settings → Receipt first");
+    setBusy(true);
+    try {
+      const QR = await import("qrcode");
+      setQrUrl(await QR.toDataURL(payload, { margin: 1, width: 512 }));
+      setOpen(true);
+    } catch (e: any) {
+      toast.error(e?.message ?? "Could not create QR");
+    } finally {
+      setBusy(false);
+    }
+  }, [amount]);
+
+  const upiId = getReceiptSettings().upiId.trim();
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">UPI payment</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-sm">Amount: {amount.toFixed(2)}</p>
-        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">QR code goes here</div>
-        <div className="space-y-1">
-          <label className="text-sm" htmlFor="ref">Reference</label>
-          <input id="ref" className="h-9 w-full rounded-md border border-input px-3 text-sm" value={reference} onChange={(event) => setReference(event.target.value)} />
-        </div>
-        <Button onClick={() => onPaid?.(reference)}>Mark paid</Button>
-      </CardContent>
-    </Card>
+    <>
+      <Button variant="secondary" className="w-full h-11" disabled={disabled || busy} onClick={show}>
+        {busy ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <QrCode className="w-4 h-4 mr-2" />}
+        Show UPI QR — {money(amount)}
+      </Button>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Scan to pay {money(amount)}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col items-center gap-3">
+            {qrUrl && (
+              // long-press / drag must not open the browser's "save image / search" menu
+              <div
+                className="rounded-lg border bg-white p-2 select-none"
+                style={{ WebkitTouchCallout: "none" }}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <img
+                  src={qrUrl}
+                  alt="UPI payment QR code"
+                  draggable={false}
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="w-56 h-56 pointer-events-none select-none"
+                />
+              </div>
+            )}
+            {upiId && <p className="text-xs text-muted-foreground">{upiId}</p>}
+            <p className="text-xs text-muted-foreground text-center">
+              Customer scans with any UPI app (GPay, PhonePe, Paytm) and pays. Confirm below only once
+              the money shows in your UPI app.
+            </p>
+            <Button
+              className="w-full h-11"
+              onClick={() => { setOpen(false); onPaid("upi"); }}
+            >
+              Payment received — complete sale
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
-
-export default UpiQrPay;

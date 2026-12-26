@@ -1,0 +1,290 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+}
+
+:root {
+  --radius: 0.875rem;
+  /* Warm parchment canvas, deep forest ink, brushed brass accent */
+  --background: #f6f3ec;
+  --foreground: #14231d;
+  --card: #ffffff;
+  --card-foreground: #14231d;
+  --popover: #ffffff;
+  --popover-foreground: #14231d;
+  --primary: #1b4332;
+  --primary-foreground: #fbf9f4;
+  --secondary: #efe9dc;
+  --secondary-foreground: #1b4332;
+  --muted: #f1ede4;
+  --muted-foreground: #6b756e;
+  --accent: #c99a45;
+  --accent-foreground: #231a07;
+  --destructive: #b3261e;
+  --destructive-foreground: #fff8f6;
+  --success: #2f7a57;
+  --success-foreground: #f8fbf9;
+  --warning: #c99a45;
+  --warning-foreground: #231a07;
+  --border: #e6dfd2;
+  --input: #e6dfd2;
+  --ring: #1b4332;
+  --sidebar: #10291f;
+  --sidebar-foreground: #ece7dc;
+  --sidebar-primary: #d9ae5c;
+  --sidebar-primary-foreground: #231a07;
+  --sidebar-accent: #1b3b2e;
+  --sidebar-accent-foreground: #f8f6f0;
+  --sidebar-border: #214536;
+  --sidebar-ring: #d9ae5c;
+}
+
+.dark {
+  --background: oklch(0.18 0.02 165);
+  --foreground: oklch(0.96 0.01 90);
+  --card: oklch(0.22 0.03 165);
+  --card-foreground: oklch(0.96 0.01 90);
+  --popover: oklch(0.22 0.03 165);
+  --popover-foreground: oklch(0.96 0.01 90);
+  --primary: oklch(0.78 0.14 75);
+  --primary-foreground: oklch(0.22 0.03 165);
+  --secondary: oklch(0.28 0.05 165);
+  --secondary-foreground: oklch(0.96 0.01 90);
+  --muted: oklch(0.28 0.05 165);
+  --muted-foreground: oklch(0.7 0.02 90);
+  --accent: oklch(0.78 0.14 75);
+  --accent-foreground: oklch(0.22 0.03 165);
+  --destructive: oklch(0.62 0.2 27);
+  --destructive-foreground: oklch(0.98 0 0);
+  --success: oklch(0.7 0.15 155);
+  --success-foreground: oklch(0.15 0 0);
+  --warning: oklch(0.78 0.15 75);
+  --warning-foreground: oklch(0.22 0.03 165);
+  --border: oklch(0.3 0.04 165);
+  --input: oklch(0.3 0.04 165);
+  --ring: oklch(0.78 0.14 75);
+  --sidebar: oklch(0.16 0.02 165);
+  --sidebar-foreground: oklch(0.94 0.02 90);
+  --sidebar-primary: oklch(0.78 0.14 75);
+  --sidebar-primary-foreground: oklch(0.22 0.03 165);
+  --sidebar-accent: oklch(0.24 0.04 165);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.28 0.05 165);
+  --sidebar-ring: oklch(0.78 0.14 75);
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html, body { font-family: var(--font-sans); }
+  body {
+    background-color: var(--color-background);
+    background-image:
+      radial-gradient(1100px 480px at 100% -8%, rgba(201, 154, 69, 0.12), transparent 62%),
+      radial-gradient(900px 420px at -10% 0%, rgba(27, 67, 50, 0.08), transparent 58%);
+    background-attachment: fixed;
+    color: var(--color-foreground);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, .font-display { font-family: var(--font-display); letter-spacing: 0; }
+  h1 { font-weight: 400; }
+  ::selection { background: rgba(201, 154, 69, 0.30); color: #14231d; }
+  * { scrollbar-width: thin; scrollbar-color: #d3cabb transparent; }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-thumb { background: #d3cabb; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: #bfb49f; background-clip: content-box; border: 2px solid transparent; }
+  ::-webkit-scrollbar-track { background: transparent; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white !important; color: black !important; }
+  .print-slip { width: 72mm; margin: 0 auto; font-family: ui-monospace, monospace; }
+
+  /* ---- A4 register / process-sheet printing ---- */
+  @page { size: A4 portrait; margin: 10mm; }
+  @page landscapePage { size: A4 landscape; margin: 8mm; }
+
+  html, body, #root { height: auto !important; overflow: visible !important; background: white !important; }
+  body { padding-bottom: 0 !important; background-image: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 10px; }
+  .app-sidebar, .app-topbar, .no-print { display: none !important; }
+  .app-main { padding: 0 !important; margin: 0 !important; max-width: none !important; width: 100% !important; overflow: visible !important; }
+
+  .print-area { display: block !important; box-shadow: none !important; }
+  .print-landscape { page: landscapePage; break-inside: auto; }
+  .a4-page { width: 190mm; margin: 0 auto; page-break-after: always; break-after: page; }
+  .a4-page:last-child { page-break-after: auto; break-after: auto; }
+  .a4-page.print-landscape { width: 281mm; }
+  .print-only { display: block !important; }
+  .page-break { page-break-before: always; break-before: page; }
+
+  /* Light, crisp borders and readable tables on paper */
+  table { border-collapse: collapse !important; width: 100% !important; }
+  thead { display: table-header-group; }
+  tfoot { display: table-row-group; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  th, td { border: 0.4pt solid #555 !important; padding: 2px 3px !important; color: #000 !important; background-color: transparent !important; box-shadow: none !important; }
+  th { background-color: #eee !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  input, select, textarea { border: none !important; background: transparent !important; box-shadow: none !important; color: #000 !important; padding: 0 !important; appearance: none; -webkit-appearance: none; height: auto !important; outline: none !important; }
+  input[type="date"] { width: auto !important; }
+  .overflow-x-auto, .overflow-y-auto { overflow: visible !important; }
+  section, .card { box-shadow: none !important; }
+  .sticky { position: static !important; }
+  .rounded-md, .rounded-lg, .rounded { border-radius: 0 !important; }
+  .shadow-sm, .shadow, .shadow-md, .shadow-lg { box-shadow: none !important; }
+  a { color: #000 !important; text-decoration: none !important; }
+}
+
+/* Print helpers on screen */
+.print-only { display: none; }
+.a4-sheet { width: 100%; max-width: 190mm; margin: 0 auto; background: white; }
+
+/* Hidden scrollbar for horizontal tab strips */
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* App-like shell: no browser bounce, no text-selection drag, safe-area aware */
+@layer base {
+  html, body, #root {
+    height: 100%;
+    overscroll-behavior: none;
+  }
+  body {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  button, a, [role="button"], label { -webkit-user-select: none; user-select: none; }
+  input, textarea, select, [contenteditable] { -webkit-user-select: text; user-select: text; font-size: 16px; }
+  @media (min-width: 640px) {
+    input, textarea, select { font-size: 0.875rem; }
+  }
+}
+
+/* Kill pinch/double-tap zoom and give native-app touch feel */
+@layer base {
+  html {
+    touch-action: manipulation;
+    -ms-touch-action: manipulation;
+  }
+  body { touch-action: manipulation; }
+}
+
+/* Bottom-sheet style dialogs on phones (layout handled by flex wrapper) */
+@layer components {
+  @media (max-width: 640px) {
+    .app-sheet::before {
+      content: "";
+      display: block;
+      width: 2.5rem;
+      height: 0.25rem;
+      border-radius: 999px;
+      background: var(--color-border);
+      margin: 0 auto 0.25rem;
+    }
+  }
+}
+
+/* ---------------------------------------------------------- Rich effects --- */
+
+@keyframes fx-flip-k {
+  0%   { transform: rotateX(0deg); }
+  50%  { transform: rotateX(-90deg); }
+  100% { transform: rotateX(0deg); }
+}
+@keyframes fx-gradient-k {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+@keyframes fx-sheen-k {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(220%); }
+}
+
+@utility fx-flip {
+  animation: fx-flip-k 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+  backface-visibility: hidden;
+}
+
+@utility glass {
+  background: color-mix(in oklab, var(--color-card) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid color-mix(in oklab, var(--color-border) 45%, transparent);
+  box-shadow: 0 12px 40px -18px oklch(0.2 0.03 165 / 0.45);
+}
+
+@utility fx-gradient {
+  background-image: linear-gradient(
+    120deg,
+    color-mix(in oklab, var(--color-primary) 16%, transparent),
+    color-mix(in oklab, var(--color-ring) 14%, transparent),
+    color-mix(in oklab, var(--color-primary) 16%, transparent)
+  );
+  background-size: 220% 220%;
+  animation: fx-gradient-k 18s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-gradient { animation: none; }
+  .fx-flip { animation: none; }
+}
+
+/* rich effects off -> neutral surfaces */
+html.fx-off .glass {
+  background: var(--color-card);
+  backdrop-filter: none;
+}
+html.fx-off .fx-gradient {
+  background-image: none;
+  animation: none;
+}
+
+/* Hide the "Made with Lovable" badge the hosting preview injects into the page. */
+#lovable-badge,
+[data-lovable-badge],
+a[href*="lovable.dev"][target="_blank"][rel="noopener"]
+{
+  display: none !important;
+}

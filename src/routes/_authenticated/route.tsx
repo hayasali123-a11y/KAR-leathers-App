@@ -1,25 +1,27 @@
-// Layout route for signed-in users: redirects anonymous visitors to /auth.
-import React from "react";
-import { Outlet, createRoute } from "@tanstack/react-router";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { AppShell } from "@/components/app-shell";
+import { KarStoreProvider } from "@/lib/kar/store";
 
-import { useAuth } from "@/lib/auth-hooks";
-import { Navigate, redirect } from "@tanstack/react-router";
+// Sign-in is skipped for now. When it is needed again, build it fresh and add the
+// auth check back here and in AppShell.
+export const Route = createFileRoute("/_authenticated")({
+  ssr: false,
+  component: AppLayout,
+});
 
-export const Route = createRoute({ id: "_authenticated", component: AuthenticatedLayout });
+function AppLayout() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(true);
+  }, []);
+  if (!ready) return null;
 
-function AuthenticatedLayout(): React.JSX.Element {
-  const { user, loading } = useAuth();
-
-  React.useEffect(() => {
-    if (loading) return;
-    if (!user) {
-      redirect({ to: "/auth" });
-    }
-  }, [loading, user]);
-
-  if (loading || !user) return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
-
-  return <Outlet />;
+  return (
+    <KarStoreProvider>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </KarStoreProvider>
+  );
 }
-
-export { Navigate };

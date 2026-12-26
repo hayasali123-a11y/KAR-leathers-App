@@ -1,45 +1,57 @@
-// Small CSV reader for imports and exports.
-export function parseCsv(text: string, delimiter = ","): string[][] {
+/** Minimal RFC4180-ish CSV parser (handles quotes, escaped quotes, CRLF). */
+export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
-  let quoted = false;
+  let inQuotes = false;
+  const src = text.replace(/^\uFEFF/, "");
 
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-
-    if (quoted) {
-      if (char === '"') {
-        if (text[index + 1] === '"') {
-          field += '"';
-          index += 1;
-        } else {
-          quoted = false;
-        }
-      } else {
-        field += char;
-      }
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += ch;
       continue;
     }
-
-    if (char === '"') quoted = true;
-    else if (char === delimiter) {
-      row.push(field);
-      field = "";
-    } else if (char === "\n") {
-      row.push(field);
-      rows.push(row);
+    if (ch === '"') { inQuotes = true; continue; }
+    if (ch === ",") { row.push(field); field = ""; continue; }
+    if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      if (row.some((c) => c.trim() !== "")) rows.push(row);
       row = [];
-      field = "";
-    } else if (char !== "\r") {
-      field += char;
+      continue;
     }
+    field += ch;
   }
-
-  if (field.length > 0 || row.length > 0) {
-    row.push(field);
-    rows.push(row);
-  }
-
+  row.push(field);
+  if (row.some((c) => c.trim() !== "")) rows.push(row);
   return rows;
+}
+
+/** Parse into objects keyed by normalised header names. */
+export function parseCsvObjects(text: string): Record<string, string>[] {
+  const rows = parseCsv(text);
+  if (!rows.length) return [];
+  const headers = rows[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, "_"));
+  return rows.slice(1).map((r) => {
+    const o: Record<string, string> = {};
+    headers.forEach((h, i) => { o[h] = (r[i] ?? "").trim(); });
+    return o;
+  });
+}
+
+export function pick(row: Record<string, string>, keys: string[]): string {
+  for (const k of keys) {
+    const v = row[k];
+    if (v !== undefined && v !== "") return v;
+  }
+  return "";
+}
+
+export function num(v: string, fallback = 0): number {
+  const n = Number(String(v).replace(/[^0-9.\-]/g, ""));
+  return Number.isFinite(n) ? n : fallback;
 }

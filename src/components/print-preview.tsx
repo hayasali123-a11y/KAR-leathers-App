@@ -1,31 +1,42 @@
-// Print preview: shows the receipt or label in the browser before printing.
-import React from "react";
+import { useEffect, useState } from "react";
+import { docToHtml, getSettings, type PaperWidth, type TicketDoc, type Line } from "@/lib/print/printer";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * On-screen preview of exactly what the printer will produce.
+ * Renders the same HTML the browser/PDF driver prints, inside a sandboxed
+ * iframe so receipt styles never leak into the app.
+ */
+export function PrintPreview({ doc, paper, className }: { doc: TicketDoc; paper?: PaperWidth; className?: string }) {
+  const [html, setHtml] = useState("");
+  const width = paper ?? getSettings().paper;
 
-export function PrintPreview({ title, body }: { title: string; body: string }) {
-  const [open, setOpen] = React.useState(false);
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const qrMap: Record<string, string> = {};
+      const qrLines = doc.lines.filter((l): l is Extract<Line, { t: "qr" }> => l.t === "qr");
+      if (qrLines.length) {
+        try {
+          const QR = await import("qrcode");
+          for (const l of qrLines) qrMap[l.data] = await QR.toDataURL(l.data, { margin: 0, width: 240, errorCorrectionLevel: "M" });
+        } catch { /* preview without QR */ }
+      }
+      if (alive) setHtml(docToHtml(doc, width, qrMap));
+    })();
+    return () => { alive = false; };
+  }, [doc, width]);
 
   return (
-    <>
-      <Button onClick={() => setOpen(true)}>Preview</Button>
-      {open && (
-        <div className="fixed inset-0 z-50 bg-black/50 p-4" onClick={() => setOpen(false)}>
-          <div className="mx-auto mt-10 max-w-md rounded-lg bg-background p-4 shadow-lg" onClick={(event) => event.stopPropagation()}>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <pre className="whitespace-pre-wrap text-sm">{body}</pre>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      )}
-    </>
+    <div className={`rounded-lg border bg-muted/40 p-3 overflow-auto ${className ?? ""}`}>
+      <div className="mx-auto bg-white shadow-sm" style={{ width: width === 58 ? 232 : 320 }}>
+        <iframe
+          title="Print preview"
+          srcDoc={html}
+          sandbox=""
+          className="w-full block border-0"
+          style={{ height: 620 }}
+        />
+      </div>
+    </div>
   );
 }
-
-export default PrintPreview;

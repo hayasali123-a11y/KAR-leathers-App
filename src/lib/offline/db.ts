@@ -1,47 +1,117 @@
-// IndexedDB for the offline queue and cached tables.
-import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { openDB, type IDBPDatabase } from "idb";
 
-interface OfflineDB extends DBSchema {
-  queue: { key: string; value: { id: number; table: string; payload: unknown; created_at: string; synced: boolean } };
-  cache: { key: string; value: { table: string; data: unknown; updated_at: string } };
-}
+export type OutboxOp = {
+  id: string;
+  createdAt: number;
+  attempts: number;
+  lastError?: string;
+  kind: "insert" | "update" | "upsert" | "delete" | "rpc";
+  table?: string;
+  payload?: any;
+  match?: Record<string, any>;
+  /** Conflict target for an upsert (a unique column, e.g. a table's primary key). */
+  onConflict?: string;
+  rpc?: string;
+  args?: Record<string, any>;
+};
 
-let promise: Promise<IDBPDatabase<OfflineDB>> | null = null;
+export type CachedRow = { key: string; table: string; id: string; row: any; updatedAt: number };
 
-function db(): Promise<IDBPDatabase<OfflineDB>> {
-  if (!promise) {
-    promise = openDB<OfflineDB>("offline", 1, {
-      upgrade(database) {
-        database.createObjectStore("queue", { keyPath: "id", autoIncrement: true });
-        database.createObjectStore("cache");
+const DB_NAME = "cds-chisty-offline";
+const DB_VERSION = 1;
+
+let _db: Promise<IDBPDatabase> | null = null;
+
+export function db() {
+  if (!_db) {
+    _db = openDB(DB_NAME, DB_VERSION, {
+      upgrade(d) {
+        if (!d.objectStoreNames.contains("outbox")) {
+          d.createObjectStore("outbox", { keyPath: "id" });
+        }
+        if (!d.objectStoreNames.contains("cache")) {
+          const s = d.createObjectStore("cache", { keyPath: "key" });
+          s.createIndex("by_table", "table");
+        }
       },
     });
   }
-  return promise;
+  return _db;
 }
 
-export async function enqueueWrite(table: string, payload: unknown): Promise<void> {
-  const database = await db();
-  await database.add("queue", { table, payload, created_at: new Date().toISOString(), synced: false });
+export async function cachePut(table: string, rows: any[], idKey = "id") {
+  if (!rows?.length) return;
+  const d = await db();
+  const tx = d.transaction("cache", "readwrite");
+  for (const row of rows) {
+    // rows without an id (day_closes) are keyed by their day
+    const id = String(row[idKey] ?? row.day ?? "");
+    if (!id) continue;
+    tx.store.put({ key: `${table}:${id}`, table, id, row, updatedAt: Date.now() });
+  }
+  await tx.done;
 }
 
-export async function pendingWrites(): Promise<Array<{ id: number; table: string; payload: unknown; synced: boolean }>> {
-  const database = await db();
-  return database.getAll("queue");
+export async function cacheGet(table: string): Promise<any[]> {
+  const d = await db();
+  const idx = d.transaction("cache").store.index("by_table");
+  const rows: any[] = [];
+  for await (const cur of idx.iterate(table)) rows.push((cur.value as CachedRow).row);
+  return rows;
 }
 
-export async function markSynced(id: number): Promise<void> {
-  const database = await db();
-  await database.delete("queue", id);
+export async function cacheClear(table: string) {
+  const d = await db();
+  const idx = d.transaction("cache", "readwrite").store.index("by_table");
+  for await (const cur of idx.iterate(table)) await cur.delete();
 }
 
-export async function putCache(table: string, data: unknown, updatedAt: string): Promise<void> {
-  const database = await db();
-  await database.put("cache", { table, data, updated_at: updatedAt });
+/** Removes cached rows of a table matching every key/value pair. */
+export async function cacheDeleteRows(table: string, match: Record<string, any>) {
+  const d = await db();
+  const idx = d.transaction("cache", "readwrite").store.index("by_table");
+  for await (const cur of idx.iterate(table)) {
+    const row = (cur.value as CachedRow).row;
+    if (Object.entries(match).every(([k, v]) => row?.[k] === v)) await cur.delete();
+  }
 }
 
-export async function readCache(table: string): Promise<unknown | undefined> {
-  const database = await db();
-  const record = await database.get("cache", table);
-  return record?.data;
+
+export async function outboxAdd(op: Omit<OutboxOp, "id" | "createdAt" | "attempts">) {
+  const d = await db();
+  const full: OutboxOp = {
+    id: crypto.randomUUID(),
+    createdAt: Date.now(),
+    attempts: 0,
+    ...op,
+  };
+  await d.put("outbox", full);
+  return full;
+}
+
+export async function outboxAll(): Promise<OutboxOp[]> {
+  const d = await db();
+  return (await d.getAll("outbox")) as OutboxOp[];
+}
+
+export async function outboxDelete(id: string) {
+  const d = await db();
+  await d.delete("outbox", id);
+}
+
+export async function outboxUpdate(op: OutboxOp) {
+  const d = await db();
+  await d.put("outbox", op);
+}
+
+export async function outboxCount(): Promise<number> {
+  const d = await db();
+  return d.count("outbox");
+}
+
+/** Wipes every locally cached row and any queued offline operations. */
+export async function wipeLocal() {
+  const d = await db();
+  await d.clear("cache");
+  await d.clear("outbox");
 }

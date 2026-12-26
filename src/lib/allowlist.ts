@@ -1,7 +1,10 @@
-// Admin email allowlist. The first admin is created from this list.
-export const ADMIN_EMAILS = ["mohamedhayasaligurdezi@gmail.com"];
+/** Only these two accounts may use the app. */
+export const ALLOWED_EMAILS = [
+  "mohamedhayasaligurdezi@gmail.com", // admin
+  "cdschisty@gmail.com", // staff
+] as const;
 
-export function isAdminEmail(email: string | null | undefined): boolean {
+export function isAllowedEmail(email: string | null | undefined): boolean {
   if (!email) return false;
-  return ADMIN_EMAILS.some((admin) => admin.toLowerCase() === email.toLowerCase());
+  return (ALLOWED_EMAILS as readonly string[]).includes(email.trim().toLowerCase());
 }

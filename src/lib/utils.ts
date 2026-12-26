@@ -1,12 +1,6 @@
-// General helpers.
-export function cn(...classes: Array<string | false | null | undefined>): string {
-  return classes.filter(Boolean).join(" ");
-}
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
-export function uid(): string {
-  return Math.random().toString(36).slice(2, 10);
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
 }

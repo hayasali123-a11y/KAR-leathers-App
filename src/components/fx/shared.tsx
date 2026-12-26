@@ -1,14 +1,35 @@
-// Shared FX helpers: formatting and rounding for money and rates.
-export const FX = {
-  format(value: number): string {
-    return Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
-  },
-  round(value: number): number {
-    return Math.round((Number(value) || 0) * 100) / 100;
-  },
-  rate(label: string): number {
-    return Number(label.replace(/[^0-9.]/g, "")) || 0;
-  },
-};
+import * as React from "react";
+import { motion, LayoutGroup } from "motion/react";
+import { useEffectsFlags } from "@/lib/effects";
 
-export default FX;
+/**
+ * Shared-element morph target. Two elements with the same `id` (e.g. a row and
+ * its detail dialog) morph into one another when rich effects are ON.
+ * With effects OFF this renders a plain div with no layout animation.
+ */
+export function SharedElement({
+  id,
+  children,
+  className,
+}: {
+  id: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const { rich } = useEffectsFlags();
+  if (!rich) return <div className={className}>{children}</div>;
+  return (
+    <motion.div
+      layoutId={id}
+      layout="position"
+      className={className}
+      transition={{ type: "spring", stiffness: 400, damping: 36 }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+export function SharedGroup({ id, children }: { id: string; children: React.ReactNode }) {
+  return <LayoutGroup id={id}>{children}</LayoutGroup>;
+}

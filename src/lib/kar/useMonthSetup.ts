@@ -1,24 +1,24 @@
-// Month/year setup for the factory suite.
+import { useEffect, useRef } from "react";
+import { useStore } from "./store";
+import { seedMonth } from "./seed";
 
-export interface MonthSetup {
-  year: number;
-  month: number;
-}
-
-export function currentMonthSetup(): MonthSetup {
-  const now = new Date();
-  return { year: now.getFullYear(), month: now.getMonth() + 1 };
-}
-
-export function monthKey(year: number, month: number): string {
-  return `${year}-${String(month).padStart(2, "0")}`;
-}
-
-export function monthLabel(year: number, month: number): string {
-  return new Date(year, month - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-}
-
-export function previousMonth(year: number, month: number): MonthSetup {
-  if (month === 1) return { year: year - 1, month: 12 };
-  return { year, month: month - 1 };
+/**
+ * Make sure a month has its month_settings row and the seeded national holidays
+ * (26-01 Republic Day, 15-08 Independence Day, 02-10 Gandhi Jayanti). Safe to call
+ * from every month-based screen; does nothing once the month row exists.
+ */
+export function useEnsureMonth(month: string) {
+  const { rows, upsertMany } = useStore();
+  const done = useRef<string>("");
+  const has = (rows.month_settings ?? []).some((r: any) => r.id === month);
+  useEffect(() => {
+    if (!month || done.current === month || has) return;
+    if (!(rows.settings ?? []).some((r: any) => r.id === "app")) return; // store not loaded yet
+    done.current = month;
+    const seed = seedMonth(month);
+    void (async () => {
+      await upsertMany("month_settings", seed.month_settings);
+      if (seed.national_holidays.length) await upsertMany("national_holidays", seed.national_holidays);
+    })();
+  }, [month, has, rows.settings, rows.month_settings, upsertMany]);
 }

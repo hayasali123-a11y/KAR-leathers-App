@@ -1,43 +1,75 @@
-// Derivations shared by the pages: totals, splits, and FIFO balances.
-import type { LedgerDirection, LedgerEntry } from "@/lib/kar/types";
+/** Shared derivations used by several screens. */
+import { calcBatches, buildDemands, buildPickKeys, type BatchCalc, type Demand, type PickKeyInfo } from "./recipe";
+import type { Batch, BatchLot, Chemical, FactorySettings, Holiday, RecipeLine, Soaking } from "./types";
+import { defaultFactorySettings } from "./seed";
 
-/** Sum amounts of a ledger, optionally filtered by direction. */
-export function sumLedger(entries: LedgerEntry[], direction?: LedgerDirection): number {
-  return entries
-    .filter((entry) => (direction ? entry.direction === direction : true))
-    .reduce((total, entry) => total + Number(entry.amount || 0), 0);
+export interface TanneryData {
+  chemicals: Chemical[];
+  holidays: Holiday[];
+  pickKeys: PickKeyInfo[];
+  keyIndex: Map<string, PickKeyInfo>;
+  calcs: BatchCalc[];
+  demands: Demand[];
+  settings: { batch_prefix: string; batch_start: number };
+  recipes: RecipeLine[];
 }
 
-/** Closing balance = opening + credits - debits. */
-export function closingBalance(opening: number, entries: LedgerEntry[]): number {
-  return opening + sumLedger(entries, "in") - sumLedger(entries, "out");
+export function tally(rows: Record<string, any[]>): TanneryData {
+  const chemicals = ([...(rows.chemicals ?? [])] as Chemical[]).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  const holidays = ((rows.holidays ?? []) as Holiday[]).filter((h) => h.skip !== false);
+  const soakings = (rows.soakings ?? []) as Soaking[];
+  const batches = (rows.batches ?? []) as Batch[];
+  const batchLots = (rows.batch_lots ?? []) as BatchLot[];
+  const recipes = (rows.recipe_lines ?? []) as RecipeLine[];
+  const pickKeys = buildPickKeys(soakings);
+  const keyIndex = new Map(pickKeys.map((k) => [k.key, k]));
+  const calcs = calcBatches(batches, batchLots, soakings, holidays);
+  const demands = buildDemands(batches, batchLots, soakings, recipes, chemicals, holidays);
+  const s = (rows.settings ?? []).find((r: any) => r.id === "app");
+  return {
+    chemicals,
+    holidays,
+    pickKeys,
+    keyIndex,
+    calcs,
+    demands,
+    recipes,
+    settings: { batch_prefix: s?.batch_prefix || "A", batch_start: Number(s?.batch_start) || 513 },
+  };
 }
 
-/** Round to two decimals, so money comparisons never drift. */
-export function money(value: number): number {
-  return Math.round((Number(value) || 0) * 100) / 100;
+export function fifoBase(rows: Record<string, any[]>, data: TanneryData) {
+  return {
+    chemicals: data.chemicals,
+    openingStock: (rows.opening_stock ?? []) as any[],
+    receipts: (rows.receipts ?? []) as any[],
+    manualIssues: (rows.manual_issues ?? []) as any[],
+    demands: data.demands,
+  };
 }
 
-/** Percentage of a base, rounded to two decimals. */
-export function percent(base: number, value: number): number {
-  if (!base) return 0;
-  return money((Number(value) || 0) / Number(base) * 100);
+export function getFactorySettings(rows: Record<string, any[]>): FactorySettings {
+  const s = (rows.factory_settings ?? []).find((r: any) => r.id === "main");
+  return { id: "main", ...defaultFactorySettings(), ...(s ?? {}) } as FactorySettings;
 }
 
-/** Split a bill across lines so the parts add up to the total (last line takes the rounding). */
-export function splitAcross(total: number, parts: number[]): number[] {
-  const clean = parts.map((part) => Math.max(0, Number(part) || 0));
-  const sum = clean.reduce((a, b) => a + b, 0);
-  if (!sum) return clean.map(() => 0);
-  const amounts = clean.map((part) => (Math.round((money(total) * part) / sum) * 100) / 100);
-  const diff = money(total) - amounts.reduce((a, b) => a + b, 0);
-  amounts[0] = money(amounts[0] + diff);
-  return amounts;
+export function sortWorkers(rows: Record<string, any[]>): any[] {
+  return [...(rows.workers ?? [])].sort((a, b) => (a.serial ?? 0) - (b.serial ?? 0) || String(a.name).localeCompare(String(b.name)));
 }
 
-/** Stock available for an item up to a date. */
-export function stockAvailable(movements: { quantity: number; date: string }[], onOrBefore: string): number {
-  return movements
-    .filter((movement) => movement.date <= onOrBefore)
-    .reduce((total, movement) => total + Number(movement.quantity || 0), 0);
+export function monthOfDate(date: string | null | undefined): string {
+  return (date ?? "").slice(0, 7);
+}
+
+/** Supplier + chemical code suggestions for receipts. */
+export function suppliersForChemical(rows: Record<string, any[]>, chemicalId: string) {
+  const map = (rows.supplier_map ?? [])
+    .filter((m: any) => m.chemical_id === chemicalId)
+    .sort((a: any, b: any) => (a.priority ?? 0) - (b.priority ?? 0));
+  const out: { code: string; name: string; chemical_id: string }[] = [];
+  for (const m of map) {
+    const s = (rows.suppliers ?? []).find((x: any) => x.code === m.supplier_code || x.id === m.supplier_code);
+    if (s) out.push({ code: s.code, name: s.name, chemical_id: s.chemical_id });
+  }
+  return out;
 }

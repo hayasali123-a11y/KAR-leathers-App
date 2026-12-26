@@ -39,6 +39,5 @@ dist-ssr
 *.suo
 *.ntvs*
 *.njsproj
-*.njslib
 *.sln
 *.sw?

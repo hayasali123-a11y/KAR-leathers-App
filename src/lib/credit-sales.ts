@@ -1,28 +1,34 @@
-// Credit sales: bills paid later, tracked per collection.
-export interface Sale {
+/** Helpers for POS credit bills (bill raised now, payment collected later). */
+
+export type SaleMoney = {
   id: string;
-  customer_id: string;
-  date: string;
-  total: number;
-  paid: number;
-}
+  total?: number | string | null;
+  payment_method?: string | null;
+  payment_status?: string | null;
+  amount_paid?: number | string | null;
+  paid_at?: string | null;
+  created_at?: string | null;
+  customer_id?: string | null;
+  customer_name?: string | null;
+};
 
-export interface Collection {
-  id: string;
-  sale_id: string;
-  date: string;
-  amount: number;
-}
+/** A credit bill keeps this method for its whole life. */
+export const isCreditMethod = (m: string | null | undefined) => m === "credit";
 
-export function outstanding(sale: Sale, collections: Collection[]): number {
-  const paid = collections
-    .filter((collection) => collection.sale_id === sale.id)
-    .reduce((total, collection) => total + collection.amount, 0);
-  return Math.max(0, Math.round((sale.total - paid) * 100) / 100);
-}
+/** True for a bill that was raised on credit. */
+export const isCreditSale = (s: Pick<SaleMoney, "payment_method" | "payment_status">) =>
+  s.payment_method === "credit" || s.payment_status === "pending" || s.payment_status === "partial";
 
-export function unpaidDays(sale: Sale, today: string): number {
-  if (outstanding(sale, []) === 0) return 0;
-  const diff = Math.floor((new Date(today).getTime() - new Date(sale.date).getTime()) / 86400000);
-  return Math.max(0, diff);
-}
+/** Money already received for this bill. Normal bills are settled when rung up. */
+export const salePaidAmount = (s: SaleMoney) => {
+  const total = Number(s.total) || 0;
+  if (!isCreditMethod(s.payment_method)) return total;
+  if (s.payment_status === "paid") return total;
+  return Math.min(total, Number(s.amount_paid ?? 0) || 0);
+};
+
+/** Still owed by the customer on this bill. */
+export const saleDue = (s: SaleMoney) => {
+  const due = (Number(s.total) || 0) - salePaidAmount(s);
+  return Math.max(0, Math.round(due * 100) / 100);
+};

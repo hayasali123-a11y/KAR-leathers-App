@@ -1,25 +1,12 @@
-// React hooks over the offline queue.
 import { useEffect, useState } from "react";
+import { getSyncState, subscribeSync, installSyncEngine, flushOutbox, type SyncState } from "./sync";
 
-import { pendingWrites } from "@/lib/offline/db";
-
-export function usePendingWrites(): number {
-  const [count, setCount] = useState(0);
-
+export function useSyncStatus(): SyncState & { flush: () => Promise<void> } {
+  const [s, setS] = useState<SyncState>(getSyncState());
   useEffect(() => {
-    let alive = true;
-    const refresh = async () => {
-      const writes = await pendingWrites();
-      if (alive) setCount(writes.filter((write) => !write.synced).length);
-    };
-
-    refresh();
-    window.addEventListener("online", refresh);
-    return () => {
-      alive = false;
-      window.removeEventListener("online", refresh);
-    };
+    installSyncEngine();
+    const unsub = subscribeSync(setS);
+    return () => { unsub(); };
   }, []);
-
-  return count;
+  return { ...s, flush: flushOutbox };
 }

@@ -1,16 +1,17 @@
-// Router setup: the TanStack Router with the generated route tree.
+import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
-import { routeTree } from "@/routeTree.gen";
+import { routeTree } from "./routeTree.gen";
 
-export const router = createRouter({
-  routeTree,
-  defaultPreload: "intent",
-  defaultPendingMs: 100,
-  defaultPendingMinMs: 200,
-});
+export const getRouter = () => {
+  const queryClient = new QueryClient();
 
-declare module "@tanstack/react-router" {
-  interface Register {
-    router: typeof router;
-  }
-}
+  const router = createRouter({
+    routeTree,
+    context: { queryClient },
+    scrollRestoration: true,
+    defaultPreload: "intent",
+    defaultPreloadStaleTime: 30_000,
+  });
+
+  return router;
+};

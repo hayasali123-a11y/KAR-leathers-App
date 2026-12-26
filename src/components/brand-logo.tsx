@@ -1,13 +1,21 @@
-// BrandLogo: the wordmark and mark used in the header.
-import React from "react";
+import logoAsset from "@/assets/cds-logo-v2.jpg.asset.json";
 
-export function BrandLogo({ className }: { className?: string }) {
+export const BRAND_LOGO_URL = logoAsset.url;
+
+export function BrandLogo({
+  size = 40,
+  className = "",
+  alt = "CDS CHISTY logo",
+}: { size?: number; className?: string; alt?: string }) {
   return (
-    <div className={className}>
-      <p className="text-sm font-semibold tracking-tight">K.A.R. Leathers</p>
-      <p className="text-xs text-muted-foreground">Dindigul</p>
-    </div>
+    <img
+      src={BRAND_LOGO_URL}
+      alt={alt}
+      width={size}
+      height={size}
+      loading="eager"
+      className={`object-contain shrink-0 ${className}`}
+      style={{ width: size, height: size }}
+    />
   );
 }
-
-export default BrandLogo;
