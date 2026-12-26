@@ -1,0 +1,30 @@
+name: Sync KAR source
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-kar-source.yml'
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Download source zip
+        run: curl -fsSL "https://tmpfiles.org/dl/1798268790.619bf77ccd37b2fe/wDANNWZclc7g/kar-suite-src.zip" -o /tmp/src.zip
+      - name: Apply source
+        run: |
+          mkdir -p /tmp/src
+          unzip -q -o /tmp/src.zip -d /tmp/src
+          cp -a /tmp/src/. .
+          rm -f .github/workflows/sync-kar-source.yml
+      - name: Commit and push
+        run: |
+          git config user.name "KAR Sync"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Push KAR Factory Suite source: Sep-Dec 2026 receipts, shortcuts, rounding, receipt dates"
+          git push
